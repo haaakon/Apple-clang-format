@@ -1,69 +1,132 @@
-Apple .clang-format
-=======================
+# Apple .clang-format
 
-A .clang-format file as similar as you can get to Apple's code style.
+A `.clang-format` configuration that matches Apple's Objective-C and C++ code style as closely as possible. Compatible with modern Xcode (15+) and clang-format 16+.
 
 ## Installation
-1. Download the [ClangFormat-Xcode plugin](https://github.com/travisjeffery/ClangFormat-Xcode)
-2. Download this .clang-format file and put it in the root folder of your project.
-3. Go to **Edit** > **Clang Format**, choose **File**. It will choose the .clang-format file if it's in the root folder of the project.
+
+### 1. Install clang-format via Homebrew
+
+```sh
+brew install clang-format
+```
+
+Verify the installation:
+
+```sh
+clang-format --version
+```
+
+### 2. Add the config file to your project
+
+Copy `_clang-format` to the root of your project and rename it `.clang-format`:
+
+```sh
+cp _clang-format /path/to/your/project/.clang-format
+```
+
+Or use it as a dotfile directly by downloading it:
+
+```sh
+curl -o .clang-format https://raw.githubusercontent.com/haaakon/Apple-clang-format/master/_clang-format
+```
+
+---
+
+## Usage
+
+### Command Line
+
+Format a single file in-place:
+
+```sh
+clang-format -i MyFile.m
+```
+
+Format all Objective-C and C++ files recursively:
+
+```sh
+find . -name "*.m" -o -name "*.mm" -o -name "*.h" -o -name "*.cpp" | xargs clang-format -i
+```
+
+Check formatting without modifying files (useful in CI):
+
+```sh
+clang-format --dry-run --Werror MyFile.m
+```
+
+### Xcode Build Phase
+
+You can run clang-format automatically as an Xcode build phase to keep your code formatted on every build.
+
+1. In Xcode, select your target and go to **Build Phases**.
+2. Click **+** and choose **New Run Script Phase**.
+3. Paste the following script:
+
+```sh
+if which clang-format > /dev/null; then
+  find "${SRCROOT}" \
+    \( -name "*.m" -o -name "*.mm" -o -name "*.h" -o -name "*.cpp" \) \
+    -not -path "*/Pods/*" \
+    -not -path "*/.build/*" \
+    | xargs clang-format -i
+else
+  echo "warning: clang-format not found. Install via: brew install clang-format"
+fi
+```
+
+4. Optionally uncheck **Based on dependency analysis** so it runs on every build.
+
+### Git Pre-commit Hook
+
+To format staged files before each commit, add this to `.git/hooks/pre-commit`:
+
+```sh
+#!/bin/sh
+FILES=$(git diff --cached --name-only --diff-filter=ACM | grep -E '\.(m|mm|h|cpp|cc)$')
+if [ -n "$FILES" ]; then
+  echo "$FILES" | xargs clang-format -i
+  echo "$FILES" | xargs git add
+fi
+```
+
+Make it executable:
+
+```sh
+chmod +x .git/hooks/pre-commit
+```
+
+---
+
+## Key Settings
+
+| Setting | Value | Notes |
+|---|---|---|
+| `ColumnLimit` | `120` | Modern standard for wide monitors |
+| `IndentWidth` | `4` | Apple standard |
+| `UseTab` | `Never` | Spaces only |
+| `ObjCBlockIndentWidth` | `4` | Matches `IndentWidth` |
+| `ObjCSpaceAfterProperty` | `true` | `@property (nonatomic) ...` |
+| `ObjCSpaceBeforeProtocolList` | `false` | `id<Protocol>` not `id <Protocol>` |
+| `BreakBeforeBraces` | `Attach` | K&R / Apple brace style |
+| `PointerAlignment` | `Right` | `NSString *foo` not `NSString* foo` |
+| `Standard` | `Latest` | C++20 and beyond |
+
+---
+
+## Compatibility
+
+- Xcode 15 and later (bundled clang-format based on LLVM 16+)
+- Standalone clang-format 14+ (some options require 16+)
+- Install the latest via `brew install clang-format` for full compatibility
+
+---
 
 ## Issues
-Please do a pull-request if you spot any attributes that should be altered to make the format more similar to Apple's style. I've added a preview in this README to make it easy to just copy the text if you don't want the hassle of cloning repo or just for quick inspection. Please update the README preview below if you make a pull request that alters the format file.
 
-## Preview
+Please open a pull request if you spot any attributes that should be altered to better match Apple's style. Update the **Key Settings** table above if you change the format file.
 
-```yaml
 ---
-Language: Cpp
-AccessModifierOffset: -2
-AlignEscapedNewlinesLeft: false
-AlignTrailingComments: true
-AllowAllParametersOfDeclarationOnNextLine: true
-AllowShortFunctionsOnASingleLine: false
-AllowShortIfStatementsOnASingleLine: false
-AllowShortLoopsOnASingleLine: false
-AlwaysBreakBeforeMultilineStrings: false
-AlwaysBreakTemplateDeclarations: false
-BinPackParameters: true
-BreakBeforeBinaryOperators: false
-BreakBeforeBraces: Linux
-BreakBeforeTernaryOperators: true
-BreakConstructorInitializersBeforeComma: false
-ColumnLimit: 0
-CommentPragmas: '^ IWYU pragma:'
-ConstructorInitializerAllOnOneLineOrOnePerLine: false
-ConstructorInitializerIndentWidth: 4
-ContinuationIndentWidth: 4
-Cpp11BracedListStyle: true
-DerivePointerBinding: false
-ExperimentalAutoDetectBinPacking: false
-IndentCaseLabels: true
-IndentFunctionDeclarationAfterType: true
-IndentWidth: 4
-MaxEmptyLinesToKeep: 2
-NamespaceIndentation: None
-ObjCSpaceAfterProperty: true
-ObjCSpaceBeforeProtocolList: true
-ObjCBlockIndentWidth: 4
-PenaltyBreakBeforeFirstCallParameter: 19
-PenaltyBreakComment: 300
-PenaltyBreakFirstLessLess: 120
-PenaltyBreakString: 1000
-PenaltyExcessCharacter: 1000000
-PenaltyReturnTypeOnItsOwnLine: 60
-PointerBindsToType: false
-SpaceBeforeAssignmentOperators: true
-SpaceBeforeParens: ControlStatements
-SpaceInEmptyParentheses: false
-SpacesBeforeTrailingComments: 1
-SpacesInAngles: false
-SpacesInContainerLiterals: true
-SpacesInCStyleCastParentheses: false
-SpacesInParentheses: false
-Standard: Cpp11
-TabWidth: 8
-UseTab: Never
-```
+
 ## License
+
 MIT
